@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تثبيت موقع العميل</title>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --bg-color: #f4f7f6;
+            --box-bg: #ffffff;
+            --text-color: #333333;
+            --error-color: #dc3545;
+            --success-color: #28a745;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--box-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .lang-btn {
+            background: none;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ccc;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            z-index: 10;
+            display: none;
+            padding: 0;
+            margin: 0;
+            list-style: none;
+        }
+
+        .suggestions li {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        .suggestions li:hover {
+            background-color: #f0f0f0;
+        }
+
+        .client-info {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #e9ecef;
+            border-radius: 8px;
+            display: none;
+        }
+
+        button.action-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button.action-btn:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .message {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .error { color: var(--error-color); }
+        .success { color: var(--success-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+<div class="header">
+    <h1 id="logo">MAWARAN</h1>
+</div>
+
+<style>
+.header {
+    text-align: center; /* توسيط النص أفقياً */
+}
+
+#logo {
+    color: blue; /* اللون الأزرق */
+}
+</style>
+    <div class="header">
+        <h2 id="title">تثبيت الموقع</h2>
+        <button class="lang-btn" onclick="toggleLanguage()">کوردی</button>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="ابحث عن العميل..." autocomplete="off">
+        <ul id="suggestionsList" class="suggestions"></ul>
+    </div>
+
+    <div id="clientInfo" class="client-info">
+        <strong id="clientNameDisplay"></strong>
+    </div>
+
+    <button id="pinBtn" class="action-btn" onclick="pinLocation()" disabled>تثبيت الموقع</button>
+    <div id="statusMessage" class="message"></div>
+</div>
+
+<script>
+    // ضع رابط Web App هنا
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzY1SWUNU72po5SGvwR_I6vvIM7HHFIIChMOkofxXOV0_ajeEMFXIPOyPmxr33dN7aEog/exec'; 
+    
+    let clientsData = [];
+    let selectedClient = null;
+    let currentLang = 'ar';
+
+    const translations = {
+        ar: {
+            title: "تثبيت الموقع",
+            searchPlaceholder: "ابحث عن العميل (اكتب أي جزء من الاسم)...",
+            pinBtn: "تثبيت الموقع",
+            langBtn: "کوردی",
+            loading: "جاري تحميل البيانات...",
+            exists: "تنبيه: يوجد إحداثيات مسبقاً لهذا العميل",
+            success: "تم تثبيت الموقع بنجاح!",
+            errorGeo: "يرجى تفعيل خدمات الموقع (GPS).",
+            saving: "جاري الحفظ...",
+            selectClient: "يرجى اختيار العميل أولاً."
+        },
+        ku: {
+            title: "جێگیرکردنی شوێن",
+            searchPlaceholder: "گەڕان بۆ کڕیار ...",
+            pinBtn: "جێگیرکردنی شوێن",
+            langBtn: "عربي",
+            loading: "داتاکان دادەبەزێنرێن...",
+            exists: "ئاگاداری: پێشتر پۆتانەکانی ئەم کڕیارە تۆمارکراوە",
+            success: "شوێنەکە بە سەرکەوتوویی جێگیر کرا!",
+            errorGeo: "تکایە خزمەتگوزاری شوێن (GPS) چالاک بکە.",
+            saving: "لە پاشەکەوتکردندایە...",
+            selectClient: "تکایە سەرەتا کڕیارێک هەڵبژێرە."
+        }
+    };
+
+    const searchInput = document.getElementById('searchInput');
+    const suggestionsList = document.getElementById('suggestionsList');
+    const clientInfo = document.getElementById('clientInfo');
+    const clientNameDisplay = document.getElementById('clientNameDisplay');
+    const pinBtn = document.getElementById('pinBtn');
+    const statusMessage = document.getElementById('statusMessage');
+
+    // تحميل البيانات عند فتح الصفحة
+    async function loadData() {
+        statusMessage.textContent = translations[currentLang].loading;
+        try {
+            const response = await fetch(SCRIPT_URL);
+            clientsData = await response.json();
+            statusMessage.textContent = "";
+        } catch (error) {
+            statusMessage.textContent = "Error loading data.";
+            statusMessage.className = "message error";
+        }
+    }
+
+    // تبديل اللغة
+    function toggleLanguage() {
+        currentLang = currentLang === 'ar' ? 'ku' : 'ar';
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = 'rtl'; // اللغتين من اليمين لليسار
+        
+        document.getElementById('title').textContent = translations[currentLang].title;
+        searchInput.placeholder = translations[currentLang].searchPlaceholder;
+        pinBtn.textContent = translations[currentLang].pinBtn;
+        document.querySelector('.lang-btn').textContent = translations[currentLang].langBtn;
+        
+        if (selectedClient && selectedClient.hasLocation) {
+            statusMessage.textContent = translations[currentLang].exists;
+        } else {
+            statusMessage.textContent = "";
+        }
+    }
+
+    // البحث والاقتراحات
+    searchInput.addEventListener('input', function() {
+        const val = this.value.trim().toLowerCase();
+        suggestionsList.innerHTML = '';
+        selectedClient = null;
+        clientInfo.style.display = 'none';
+        pinBtn.disabled = true;
+        statusMessage.textContent = "";
+
+        if (val.length === 0) {
+            suggestionsList.style.display = 'none';
+            return;
+        }
+
+        // البحث من أي مكان في النص
+        const matched = clientsData.filter(c => c.name.toLowerCase().includes(val));
+
+        if (matched.length > 0) {
+            suggestionsList.style.display = 'block';
+            matched.forEach(client => {
+                const li = document.createElement('li');
+                li.textContent = client.name;
+                li.onclick = () => selectClient(client);
+                suggestionsList.appendChild(li);
+            });
+        } else {
+            suggestionsList.style.display = 'none';
+        }
+    });
+
+    // اختيار العميل
+    function selectClient(client) {
+        selectedClient = client;
+        searchInput.value = client.name;
+        suggestionsList.style.display = 'none';
+        
+        clientInfo.style.display = 'block';
+        clientNameDisplay.textContent = client.name;
+
+        if (client.hasLocation) {
+            pinBtn.disabled = true;
+            statusMessage.textContent = translations[currentLang].exists;
+            statusMessage.className = "message error";
+        } else {
+            pinBtn.disabled = false;
+            statusMessage.textContent = "";
+        }
+    }
+
+    // أخذ الإحداثيات والإرسال
+    function pinLocation() {
+        if (!selectedClient) {
+            statusMessage.textContent = translations[currentLang].selectClient;
+            return;
+        }
+
+        if (!navigator.geolocation) {
+            statusMessage.textContent = translations[currentLang].errorGeo;
+            statusMessage.className = "message error";
+            return;
+        }
+
+        statusMessage.textContent = translations[currentLang].saving;
+        statusMessage.className = "message";
+        pinBtn.disabled = true;
+
+        navigator.geolocation.getCurrentPosition(
+            async (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                const payload = {
+                    row: selectedClient.row,
+                    lat: lat,
+                    lng: lng
+                };
+
+                try {
+                    const response = await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        statusMessage.textContent = translations[currentLang].success;
+                        statusMessage.className = "message success";
+                        selectedClient.hasLocation = true; // تحديث الحالة محلياً
+                    } else {
+                        statusMessage.textContent = "Server Error: " + result.message;
+                        statusMessage.className = "message error";
+                        pinBtn.disabled = false;
+                    }
+                } catch (error) {
+                    statusMessage.textContent = "Network Error.";
+                    statusMessage.className = "message error";
+                    pinBtn.disabled = false;
+                }
+            },
+            (error) => {
+                statusMessage.textContent = translations[currentLang].errorGeo;
+                statusMessage.className = "message error";
+                pinBtn.disabled = false;
+            },
+            { enableHighAccuracy: true } // للحصول على دقة أعلى
+        );
+    }
+
+    // بدء التحميل
+    loadData();
+</script>
+
+</body>
+</html>
